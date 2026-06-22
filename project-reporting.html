@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Reporting — Disway</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0a;
+  --bg1:#111111;
+  --bg2:#181818;
+  --bg3:#222222;
+  --border:#2a2a2a;
+  --border2:#333333;
+  --text:#f0f0f0;
+  --text2:#888888;
+  --text3:#555555;
+  --green:#00e676;
+  --green-dim:#0a3320;
+  --green-mid:#00c853;
+  --red:#ff4444;
+  --red-dim:#2d0a0a;
+  --amber:#ffb300;
+  --amber-dim:#2d1f00;
+  --blue:#2979ff;
+  --blue-dim:#0a1a3d;
+  --font:'Inter',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+html{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:var(--font);cursor:pointer}
+canvas{display:block}
+
+/* ── HEADER ── */
+.header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,10,10,0.92);
+  backdrop-filter:blur(12px);
+  border-bottom:0.5px solid var(--border);
+  padding:0 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  height:56px;
+}
+.header-brand{display:flex;align-items:center;gap:12px}
+.header-icon{
+  width:30px;height:30px;border-radius:8px;
+  background:var(--green);display:flex;align-items:center;justify-content:center;
+}
+.header-icon svg{width:16px;height:16px;stroke:#0a0a0a;fill:none;stroke-width:2.5}
+.header-title{font-size:14px;font-weight:600;letter-spacing:-0.02em;color:var(--text)}
+.header-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.header-right{display:flex;align-items:center;gap:8px}
+.header-badge{
+  font-size:11px;font-family:var(--mono);
+  padding:3px 10px;border-radius:20px;
+  background:var(--bg2);border:0.5px solid var(--border2);
+  color:var(--text2);
+}
+.header-badge.live{background:var(--green-dim);border-color:#004d1a;color:var(--green)}
+
+/* ── LAYOUT ── */
+.main{max-width:1280px;margin:0 auto;padding:2rem}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:0;border-bottom:0.5px solid var(--border);margin-bottom:2rem}
+.tab-btn{
+  font-size:12px;font-weight:500;padding:10px 18px;
+  background:none;border:none;color:var(--text3);
+  border-bottom:2px solid transparent;margin-bottom:-0.5px;
+  transition:color .15s,border-color .15s;letter-spacing:.02em;text-transform:uppercase;
+}
+.tab-btn:hover{color:var(--text2)}
+.tab-btn.on{color:var(--green);border-bottom-color:var(--green)}
+.pane{display:none}
+.pane.on{display:block}
+
+/* ── KPI GRID ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:2rem}
+.kpi-card{
+  background:var(--bg1);border:0.5px solid var(--border);
+  border-radius:12px;padding:1.25rem;
+  transition:border-color .2s;
+}
+.kpi-card:hover{border-color:var(--border2)}
+.kpi-label{font-size:11px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.5rem}
+.kpi-value{font-size:28px;font-weight:600;color:var(--text);letter-spacing:-0.03em;line-height:1}
+.kpi-value.up{color:var(--green)}
+.kpi-value.down{color:var(--red)}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:.4rem}
+
+/* ── SECTION TITLE ── */
+.section-title{
+  font-size:11px;font-weight:500;color:var(--text3);
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem;
+}
+
+/* ── FILTERS ── */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.5rem;align-items:center}
+.filter-select{
+  font-size:12px;font-family:var(--font);
+  padding:6px 12px;border-radius:20px;
+  background:var(--bg1);border:0.5px solid var(--border2);
+  color:var(--text2);appearance:none;cursor:pointer;
+  transition:border-color .15s,color .15s;
+}
+.filter-select:hover{border-color:var(--text3);color:var(--text)}
+.filter-select:focus{outline:none;border-color:var(--green)}
+.filter-label{font-size:11px;color:var(--text3);margin-right:4px}
+
+/* ── BENTO GRID ── */
+.bento-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+}
+.bento-card{
+  background:var(--bg1);border:0.5px solid var(--border);
+  border-radius:14px;padding:1.25rem;
+  cursor:pointer;transition:border-color .2s,transform .15s;
+  position:relative;overflow:hidden;
+}
+.bento-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--accent,var(--border));
+  border-radius:14px 14px 0 0;
+}
+.bento-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.bento-card.positive::before{background:var(--green)}
+.bento-card.negative::before{background:var(--red)}
+.bento-card.neutral::before{background:var(--border2)}
+.bento-card.live-card::before{background:var(--amber)}
+
+.bento-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.75rem}
+.bento-num{font-size:10px;font-family:var(--mono);color:var(--text3);letter-spacing:.04em}
+.bento-statut{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500}
+.s-terminee{background:var(--bg2);color:var(--text3);border:0.5px solid var(--border2)}
+.s-live{background:var(--amber-dim);color:var(--amber);border:0.5px solid #4d3000}
+.s-encours{background:var(--blue-dim);color:var(--blue);border:0.5px solid #0a2040}
+
+.bento-nom{font-size:13px;font-weight:500;color:var(--text);margin-bottom:.25rem;line-height:1.4}
+.bento-meta{font-size:11px;color:var(--text3);margin-bottom:1rem}
+
+.bento-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:.75rem}
+.bento-metric{}
+.bento-metric-label{font-size:10px;color:var(--text3);margin-bottom:2px;letter-spacing:.03em}
+.bento-metric-value{font-size:16px;font-weight:600;color:var(--text);letter-spacing:-0.02em}
+.bento-metric-value.up{color:var(--green)}
+.bento-metric-value.down{color:var(--red)}
+.bento-metric-value.neutral{color:var(--text2)}
+
+.bento-sparkline{height:40px;margin-bottom:.75rem}
+
+.bento-footer{display:flex;justify-content:space-between;align-items:center}
+.bento-skus{font-size:10px;font-family:var(--mono);color:var(--text3)}
+.bento-score{
+  font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;
+}
+.score-h{background:#003d1a;color:var(--green);border:0.5px solid #004d20}
+.score-m{background:var(--amber-dim);color:var(--amber);border:0.5px solid #4d3000}
+.score-l{background:var(--red-dim);color:var(--red);border:0.5px solid #4d0000}
+
+/* ── DETAIL PANEL ── */
+.detail-back{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;color:var(--text3);background:none;border:none;
+  margin-bottom:1.25rem;transition:color .15s;padding:0;
+}
+.detail-back:hover{color:var(--text)}
+.detail-back svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+
+.detail-header{
+  background:var(--bg1);border:0.5px solid var(--border);
+  border-radius:14px;padding:1.5rem;margin-bottom:12px;
+  display:flex;justify-content:space-between;align-items:flex-start;
+}
+.detail-header-left{}
+.detail-numero{font-size:11px;font-family:var(--mono);color:var(--text3);margin-bottom:.25rem}
+.detail-nom{font-size:22px;font-weight:600;color:var(--text);letter-spacing:-0.03em;line-height:1.2;margin-bottom:.4rem}
+.detail-meta-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.detail-meta-item{font-size:12px;color:var(--text3)}
+.detail-meta-item span{color:var(--text2)}
+
+.detail-grid{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}
+.detail-grid-full{grid-column:1/-1}
+
+.detail-box{
+  background:var(--bg1);border:0.5px solid var(--border);
+  border-radius:14px;padding:1.25rem;
+}
+
+.detail-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.dkpi{
+  background:var(--bg1);border:0.5px solid var(--border);
+  border-radius:14px;padding:1.25rem;
+}
+.dkpi-label{font-size:10px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem}
+.dkpi-value{font-size:26px;font-weight:600;letter-spacing:-0.03em;line-height:1}
+.dkpi-value.up{color:var(--green)}
+.dkpi-value.down{color:var(--red)}
+.dkpi-value.neutral{color:var(--text2)}
+.dkpi-sub{font-size:11px;color:var(--text3);margin-top:.3rem}
+
+.chart-container{position:relative;width:100%;height:200px}
+
+.divider{height:0.5px;background:var(--border);margin:.75rem 0}
+
+.skus-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:.5rem}
+.sku-tag{
+  font-size:10px;font-family:var(--mono);
+  padding:3px 8px;border-radius:6px;
+  background:var(--bg2);border:0.5px solid var(--border2);
+  color:var(--text3);
+}
+
+.clts-row{display:flex;gap:2rem;margin-top:.5rem}
+.clts-item{}
+.clts-item-label{font-size:10px;color:var(--text3);margin-bottom:2px}
+.clts-item-value{font-size:22px;font-weight:600;color:var(--text)}
+.clts-item-value.up{color:var(--green)}
+
+.nl-link{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;color:var(--text2);
+  padding:6px 12px;border-radius:8px;
+  background:var(--bg2);border:0.5px solid var(--border2);
+  transition:color .15s,border-color .15s;margin-top:.5rem;
+}
+.nl-link:hover{color:var(--green);border-color:#004d1a}
+.nl-link svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* ── SYNTHESE ── */
+.synth-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.bar-chart-wrap{background:var(--bg1);border:0.5px solid var(--border);border-radius:14px;padding:1.25rem}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bar-label{font-size:11px;color:var(--text2);width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.bar-track{flex:1;height:20px;background:var(--bg2);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.bar-val{font-size:11px;font-family:var(--mono);color:var(--text3);width:90px;text-align:right;flex-shrink:0}
+
+.cat-donut-wrap{background:var(--bg1);border:0.5px solid var(--border);border-radius:14px;padding:1.25rem}
+.donut-container{position:relative;width:100%;height:200px}
+
+/* ── HISTORY ── */
+.history-list{display:flex;flex-direction:column;gap:8px}
+.history-item{
+  background:var(--bg1);border:0.5px solid var(--border);
+  border-radius:10px;padding:1rem 1.25rem;
+  display:flex;align-items:center;justify-content:space-between;
+  transition:border-color .15s;cursor:pointer;
+}
+.history-item:hover{border-color:var(--border2)}
+.history-item-left{}
+.history-date{font-size:11px;font-family:var(--mono);color:var(--text3);margin-bottom:2px}
+.history-desc{font-size:13px;color:var(--text2)}
+.history-right{display:flex;gap:1rem;align-items:center}
+.history-stat{text-align:right}
+.history-stat-val{font-size:14px;font-weight:600;color:var(--text)}
+.history-stat-label{font-size:10px;color:var(--text3)}
+
+/* ── FOOTER ── */
+.footer{
+  text-align:center;padding:3rem 2rem 2rem;
+  border-top:0.5px solid var(--border);margin-top:4rem;
+}
+.footer-signature{
+  font-size:12px;color:var(--text3);
+  letter-spacing:.04em;line-height:2;
+}
+.footer-name{
+  font-size:13px;font-weight:500;color:var(--text2);
+  font-family:var(--mono);
+}
+.footer-tag{
+  display:inline-block;margin-top:.5rem;
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text3);border:0.5px solid var(--border2);
+  padding:3px 10px;border-radius:20px;
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .bento-grid{grid-template-columns:repeat(2,1fr)}
+  .detail-grid{grid-template-columns:1fr}
+  .synth-row{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .main{padding:1rem}
+  .bento-grid{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .detail-kpis{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <div>
+      <div class="header-title">Project Reporting</div>
+      <div class="header-sub">Disway — Analyse d'impact promos</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="header-badge" id="h-periode">—</span>
+    <span class="header-badge live" id="h-live">— live</span>
+    <span class="header-badge" id="h-update">—</span>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn on" onclick="switchTab('synthese')">Vue d'ensemble</button>
+    <button class="tab-btn" onclick="switchTab('promos')">Toutes les promos</button>
+    <button class="tab-btn" onclick="switchTab('detail')">Détail</button>
+    <button class="tab-btn" onclick="switchTab('historique')">Historique</button>
+  </div>
+
+  <!-- PANE: SYNTHESE -->
+  <div id="pane-synthese" class="pane on">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Promos analysées</div><div class="kpi-value" id="k-total">—</div><div class="kpi-sub">Jan → Juin 2026</div></div>
+      <div class="kpi-card"><div class="kpi-label">Ventes générées</div><div class="kpi-value up" id="k-ventes">—</div><div class="kpi-sub">sur périodes promo</div></div>
+      <div class="kpi-card"><div class="kpi-label">Uplift total estimé</div><div class="kpi-value up" id="k-uplift">—</div><div class="kpi-sub">vs baseline combinée</div></div>
+      <div class="kpi-card"><div class="kpi-label">Promos positives</div><div class="kpi-value" id="k-positives">—</div><div class="kpi-sub">uplift mesurable</div></div>
+    </div>
+
+    <div class="synth-row">
+      <div class="bar-chart-wrap">
+        <div class="section-title">Top 10 — ventes générées</div>
+        <div id="top-bars"></div>
+      </div>
+      <div class="cat-donut-wrap">
+        <div class="section-title">Répartition par catégorie</div>
+        <div class="donut-container"><canvas id="cat-chart" role="img" aria-label="Répartition des ventes par catégorie">Ventes par catégorie.</canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANE: PROMOS -->
+  <div id="pane-promos" class="pane">
+    <div class="filters">
+      <span class="filter-label">Filtrer par</span>
+      <select class="filter-select" id="f-statut" onchange="renderBento()">
+        <option value="">Tous les statuts</option>
+        <option value="Terminée">Terminée</option>
+        <option value="Live">Live</option>
+        <option value="En cours">En cours</option>
+      </select>
+      <select class="filter-select" id="f-marque" onchange="renderBento()">
+        <option value="">Toutes les marques</option>
+      </select>
+      <select class="filter-select" id="f-cat" onchange="renderBento()">
+        <option value="">Toutes les catégories</option>
+      </select>
+      <select class="filter-select" id="f-uplift" onchange="renderBento()">
+        <option value="">Tous les uplifts</option>
+        <option value="pos">Uplift positif</option>
+        <option value="neg">Uplift négatif</option>
+        <option value="new">Nouvelle promo</option>
+      </select>
+      <select class="filter-select" id="f-periode" onchange="renderBento()">
+        <option value="">Toute la période</option>
+        <option value="01">Janvier</option>
+        <option value="02">Février</option>
+        <option value="03">Mars</option>
+        <option value="04">Avril</option>
+        <option value="05">Mai</option>
+        <option value="06">Juin</option>
+      </select>
+    </div>
+    <div class="bento-grid" id="bento-container"></div>
+  </div>
+
+  <!-- PANE: DETAIL -->
+  <div id="pane-detail" class="pane">
+    <div id="detail-empty" style="text-align:center;padding:4rem;color:var(--text3);font-size:13px">
+      Sélectionne une promo dans l'onglet "Toutes les promos"
+    </div>
+    <div id="detail-content" style="display:none"></div>
+  </div>
+
+  <!-- PANE: HISTORIQUE -->
+  <div id="pane-historique" class="pane">
+    <div class="kpi-grid" style="margin-bottom:1.5rem">
+      <div class="kpi-card"><div class="kpi-label">Layers de données</div><div class="kpi-value" id="h-layers">—</div><div class="kpi-sub">mises à jour</div></div>
+      <div class="kpi-card"><div class="kpi-label">Dernière mise à jour</div><div class="kpi-value" id="h-last" style="font-size:18px">—</div><div class="kpi-sub">date génération</div></div>
+      <div class="kpi-card"><div class="kpi-label">Promos trackées</div><div class="kpi-value" id="h-tracked">—</div><div class="kpi-sub">au total</div></div>
+      <div class="kpi-card"><div class="kpi-label">Prochaine mise à jour</div><div class="kpi-value neutral" id="h-next" style="font-size:14px;color:var(--text2)">Weekly</div><div class="kpi-sub">upload fichiers → Claude</div></div>
+    </div>
+    <div class="section-title">Historique des layers</div>
+    <div class="history-list" id="history-list"></div>
+
+    <div style="margin-top:2rem;background:var(--bg1);border:0.5px solid var(--border);border-radius:14px;padding:1.5rem">
+      <div class="section-title">Comment mettre à jour</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:.75rem">
+        <div style="padding:.75rem;background:var(--bg2);border-radius:8px">
+          <div style="font-size:10px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem">Étape 1</div>
+          <div style="font-size:12px;color:var(--text2)">Actualise ton TCD NAV sur PC → exporte en CSV</div>
+        </div>
+        <div style="padding:.75rem;background:var(--bg2);border-radius:8px">
+          <div style="font-size:10px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem">Étape 2</div>
+          <div style="font-size:12px;color:var(--text2)">Upload les 3 fichiers dans Claude → je calcule tout</div>
+        </div>
+        <div style="padding:.75rem;background:var(--bg2);border-radius:8px">
+          <div style="font-size:10px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem">Étape 3</div>
+          <div style="font-size:12px;color:var(--text2)">Colle le nouveau layer JSON → push sur GitHub</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-signature">Construit avec des données réelles. Mis à jour chaque semaine.</div>
+  <div class="footer-name">Ryad Elkhassal</div>
+  <div class="footer-tag">un humain qui parle aux machines</div>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════
+   DATA — HISTORY
+   Chaque semaine, Claude ajoute un nouveau layer ici.
+   Ne jamais supprimer les anciens layers.
+═══════════════════════════════════════════════ */
+const HISTORY = [
+  {
+    semaine: "2026-W25",
+    dateGeneration: "2026-06-22",
+    description: "Données Jan → Juin 2026 — 41 promos",
+    promos: [{"numero":"26/002","nom":"MA-KASPERSKY-HORS SD1","marque":"KASPERSKY","categorie":"logiciel","statut":"Terminée","dateDebut":"2026-01-13","dateFin":"2026-01-30","lien":"https://mailchi.mp/disway/26002-ma-kaspersky-externe","nbSkus":5,"skus":["KL10418BCFS-25FFPMAG","KL10428BAFS-25FFPMAG","KL10428BCFS-25FFPMAG","KL10428BEFS-FFPMAG","KL10478BEFS-25FFPMAG"],"baselineSemaine":0,"ventesPendant":1832,"upliftMAD":1832,"upliftPct":0,"nbCLTsPromo":1,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-01-26","montant":1832}]},{"numero":"26/007","nom":"Accessoires HP CONSUMER","marque":"HPCONS","categorie":"Accessoires","statut":"Terminée","dateDebut":"2026-01-13","dateFin":"2026-01-30","lien":"https://mailchi.mp/disway/ec-26007-hp-accessoires-envoi-smbgc","nbSkus":17,"skus":["240J7AA","2V9E6AA","2Z8P4AA","4QM14AA","4R013AA"],"baselineSemaine":249,"ventesPendant":2668,"upliftMAD":2063,"upliftPct":341.2,"nbCLTsPromo":6,"nbCLTsBaseline":2,"weeklyData":[{"week":"2026-01-05","montant":996},{"week":"2026-01-12","montant":1453},{"week":"2026-01-19","montant":179},{"week":"2026-01-26","montant":1036}]},{"numero":"26/008","nom":"MA-EPSON-VP","marque":"EPSON","categorie":"Videa projecteur","statut":"Terminée","dateDebut":"2026-01-16","dateFin":"2026-02-28","lien":"https://mailchi.mp/disway/26008-ma-epson-vp-externe","nbSkus":8,"skus":["V11H795040","V11H871040","V11H983040","V11H987040","V11HA86040"],"baselineSemaine":0,"ventesPendant":86658,"upliftMAD":86658,"upliftPct":0,"nbCLTsPromo":6,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-01-19","montant":54239},{"week":"2026-01-26","montant":22600},{"week":"2026-02-09","montant":9819}]},{"numero":"26/010","nom":"MA-EPSON-ECOTANK","marque":"EPSON","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-01-27","dateFin":"2026-01-31","lien":"https://mailchi.mp/disway/26010-ma-epson-ecotank-externe","nbSkus":9,"skus":["C11CH71403","C11CH96403","C11CJ41403","C11CJ60405","C11CJ61404"],"baselineSemaine":1675,"ventesPendant":0,"upliftMAD":-1675,"upliftPct":-100.0,"nbCLTsPromo":0,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-01-19","montant":6700}]},{"numero":"26/012","nom":"MA-EPSON-SCANNER","marque":"EPSON","categorie":"Scanner","statut":"Terminée","dateDebut":"2026-01-27","dateFin":"2026-01-31","lien":"https://mailchi.mp/disway/26012-ma-epson-scanner-externe","nbSkus":5,"skus":["B11B239402","B11B259401BA","B11B261401BA","B11B268401","B11B274402"],"baselineSemaine":0,"ventesPendant":3250,"upliftMAD":3250,"upliftPct":0,"nbCLTsPromo":1,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-01-26","montant":3250}]},{"numero":"26/019","nom":"MA-DELL-PROMO","marque":"DELL","categorie":"PC Portable","statut":"Terminée","dateDebut":"2026-02-02","dateFin":"2026-02-15","lien":"https://mailchi.mp/disway/26019-ma-dell-promo-externe","nbSkus":7,"skus":["QC24251-AIO-U5-UBU","QCT1250-I7-W","DP14-C5-FD","DP14P-U7V-FD","DP14P-U7V-W"],"baselineSemaine":0,"ventesPendant":7300,"upliftMAD":7300,"upliftPct":0,"nbCLTsPromo":1,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-02-09","montant":7300}]},{"numero":"26/022","nom":"MA-KASPERSKY-Hors SD1","marque":"KASPERSKY","categorie":"Serveur","statut":"Terminée","dateDebut":"2026-02-06","dateFin":"2026-02-27","lien":"https://mailchi.mp/disway/26022-ma-kaspersky-externe","nbSkus":4,"skus":["KL10418BCFS-25FFPMAG","KL10428BCFS-25FFPMAG","KL10428BEFS-FFPMAG","KL10478BEFS-25FFPMAG"],"baselineSemaine":458,"ventesPendant":180,"upliftMAD":-1194,"upliftPct":-86.9,"nbCLTsPromo":1,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-01-26","montant":1832},{"week":"2026-02-09","montant":180}]},{"numero":"26/023","nom":"MA-EPSON-PROLONGATION","marque":"EPSON","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-02-06","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26023-ma-epson-ecotank-externe-prolongation","nbSkus":9,"skus":["C11CH71403","C11CH96403","C11CJ41403","C11CJ60405","C11CJ61404"],"baselineSemaine":1675,"ventesPendant":11008,"upliftMAD":-1674,"upliftPct":-13.2,"nbCLTsPromo":3,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-01-19","montant":6700},{"week":"2026-02-23","montant":3649},{"week":"2026-03-02","montant":4259},{"week":"2026-03-16","montant":3100}]},{"numero":"26/025","nom":"MA-HUAWEI EKIT","marque":"HUAWEI","categorie":"ALL","statut":"Terminée","dateDebut":"2026-02-12","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26025-ma-huawei-ekit-externe","nbSkus":10,"skus":["02355YXH","50086871","50087291","50087399-001","55150937"],"baselineSemaine":0,"ventesPendant":72299,"upliftMAD":72299,"upliftPct":0,"nbCLTsPromo":6,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-02-16","montant":12500},{"week":"2026-03-02","montant":10200},{"week":"2026-03-16","montant":22000},{"week":"2026-03-23","montant":27599}]},{"numero":"26/026","nom":"MA-SYNOLOGY","marque":"Synology","categorie":"ALL","statut":"Terminée","dateDebut":"2026-02-13","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26026-ma-synology-externe","nbSkus":61,"skus":["RS1221PLUS","RS1221RPPLUS","RS1619XSPLUS","RS2423PLUS","RS2423RPPLUS"],"baselineSemaine":63885,"ventesPendant":235735,"upliftMAD":-184081,"upliftPct":-43.8,"nbCLTsPromo":13,"nbCLTsBaseline":13,"weeklyData":[{"week":"2026-01-12","montant":11450},{"week":"2026-01-19","montant":81240},{"week":"2026-01-26","montant":115900},{"week":"2026-02-02","montant":36600},{"week":"2026-02-09","montant":10350},{"week":"2026-02-16","montant":23850},{"week":"2026-02-23","montant":26295},{"week":"2026-03-02","montant":3390},{"week":"2026-03-09","montant":89230},{"week":"2026-03-16","montant":57370},{"week":"2026-03-23","montant":29800},{"week":"2026-03-30","montant":5800}]},{"numero":"26/027","nom":"MA-SAMSUNG-TV","marque":"SAMSUNGTV","categorie":"ALL","statut":"Terminée","dateDebut":"2026-02-13","dateFin":"2026-02-27","lien":"https://mailchi.mp/disway/26027-ma-samsung-tv-externe","nbSkus":9,"skus":["QA55Q6FAAUXMV","QA65Q6FAAUXMV","QA65Q7FAAUXMV","UA43U8000FUXMV","UA50U8000FUXMV"],"baselineSemaine":5512,"ventesPendant":0,"upliftMAD":-11024,"upliftPct":-100.0,"nbCLTsPromo":0,"nbCLTsBaseline":3,"weeklyData":[{"week":"2026-01-19","montant":5300},{"week":"2026-01-26","montant":10922},{"week":"2026-02-02","montant":5826}]},{"numero":"26/029","nom":"MA-TPLINK","marque":"AUTRES","categorie":"ALL","statut":"Terminée","dateDebut":"2026-02-01","dateFin":"2026-03-03","lien":"https://mailchi.mp/disway/26029-ma-tp-link-externe","nbSkus":9,"skus":["ARCHERGX90","EAP115-WALL","EAP235-WALL","M7200","M7350"],"baselineSemaine":0,"ventesPendant":3496,"upliftMAD":3496,"upliftPct":0,"nbCLTsPromo":3,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-02-09","montant":399},{"week":"2026-02-16","montant":1098},{"week":"2026-02-23","montant":1999}]},{"numero":"26/030","nom":"MA-HP-CONSUMER-PROLONGATION","marque":"HPCONS","categorie":"Accessoires","statut":"Terminée","dateDebut":"2026-02-16","dateFin":"2026-02-28","lien":"https://mailchi.mp/disway/26030-hp-accessoires-envoi-smbgc-prolongation-externe","nbSkus":10,"skus":["240J7AA","2V9E6AA","2Z8P4AA","4QM14AA","4R013AA"],"baselineSemaine":494,"ventesPendant":1238,"upliftMAD":391,"upliftPct":46.2,"nbCLTsPromo":1,"nbCLTsBaseline":4,"weeklyData":[{"week":"2026-01-19","montant":179},{"week":"2026-01-26","montant":807},{"week":"2026-02-02","montant":990},{"week":"2026-02-16","montant":1238}]},{"numero":"26/031","nom":"MA-HISENSE-PROMO CHAABAN","marque":"AUTRES","categorie":"Televiseur","statut":"Terminée","dateDebut":"2026-02-17","dateFin":"2026-02-26","lien":"https://mailchi.mp/disway/26031-ma-hisense-promo-chaaban-externe","nbSkus":7,"skus":["HIS32A4K","HIS43A4K","HIS43A6N","HIS55A6N","HIS55Q6N"],"baselineSemaine":3704,"ventesPendant":0,"upliftMAD":-4763,"upliftPct":-100.0,"nbCLTsPromo":0,"nbCLTsBaseline":3,"weeklyData":[{"week":"2026-01-19","montant":3700},{"week":"2026-02-09","montant":8156},{"week":"2026-02-16","montant":2962}]},{"numero":"26/032","nom":"MA-CANON-Laser","marque":"CANON_CL","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-02-17","dateFin":"2026-02-28","lien":"https://mailchi.mp/disway/26032-ma-canon-laser-mf3010-envoi-externe","nbSkus":1,"skus":["5252B034AA"],"baselineSemaine":0,"ventesPendant":2300,"upliftMAD":2300,"upliftPct":0,"nbCLTsPromo":1,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-02-16","montant":2300}]},{"numero":"26/034","nom":"MA-EPSON-OFFRE SPÉCIALE RAMADAN","marque":"EPSON","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-02-20","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26034-ma-epson-offre-spciale-ramadan-ecotank-externe","nbSkus":1,"skus":["C11CJ67408"],"baselineSemaine":0,"ventesPendant":0,"upliftMAD":0,"upliftPct":0,"nbCLTsPromo":0,"nbCLTsBaseline":0,"weeklyData":[]},{"numero":"26/036","nom":"MA-CANON-PRINTING","marque":"CANON_CL","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-03-13","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26036-ma-canon-groupe-externe","nbSkus":18,"skus":["5941C001AA","5941C002AA","5942C001AA","5961C005AA","0651C003"],"baselineSemaine":2123,"ventesPendant":11456,"upliftMAD":5997,"upliftPct":109.8,"nbCLTsPromo":1,"nbCLTsBaseline":4,"weeklyData":[{"week":"2026-02-16","montant":1197},{"week":"2026-02-23","montant":6255},{"week":"2026-03-09","montant":1040},{"week":"2026-03-30","montant":11456}]},{"numero":"26/039","nom":"MA-SAMSUNG-LANCEMENT S26","marque":"SAMSUNGPH","categorie":"smartphone","statut":"Terminée","dateDebut":"2026-03-02","dateFin":"2026-03-22","lien":"https://mailchi.mp/disway/26039-ma-samsung-lancement-s26-ext","nbSkus":16,"skus":["SM-S942BLBPMWD","SM-S942BZKPMWD","SM-S942BZVPMWD","SM-S942BZWPMWD","SM-S947BLBOMWD"],"baselineSemaine":0,"ventesPendant":95854,"upliftMAD":95854,"upliftPct":0,"nbCLTsPromo":8,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-03-02","montant":37724},{"week":"2026-03-09","montant":25591},{"week":"2026-03-16","montant":32539}]},{"numero":"26/041","nom":"MA-HP-ACCESSOIRES-PROLONGATION","marque":"HPCONS","categorie":"Accessoires","statut":"Terminée","dateDebut":"2026-03-05","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26041-hp-accessoires-envoi-smbgc-prolongation-externe","nbSkus":17,"skus":["240J7AA","2V9E6AA","2Z8P4AA","4QM14AA","4R013AA"],"baselineSemaine":557,"ventesPendant":487,"upliftMAD":-1582,"upliftPct":-76.5,"nbCLTsPromo":2,"nbCLTsBaseline":2,"weeklyData":[{"week":"2026-02-02","montant":990},{"week":"2026-02-16","montant":1238},{"week":"2026-03-16","montant":149},{"week":"2026-03-30","montant":338}]},{"numero":"26/042","nom":"MA-KASPERSKY-PROLONGATION","marque":"KASPERSKY","categorie":"Serveur","statut":"Terminée","dateDebut":"2026-03-05","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26042-ma-kaspersky-prolongation-externe","nbSkus":3,"skus":["KL10418BCFS-25FFPMAG","KL10428BCFS-25FFPMAG","KL10478BEFS-25FFPMAG"],"baselineSemaine":808,"ventesPendant":0,"upliftMAD":-2999,"upliftPct":-100.0,"nbCLTsPromo":0,"nbCLTsBaseline":2,"weeklyData":[{"week":"2026-02-09","montant":180},{"week":"2026-03-02","montant":3050}]},{"numero":"26/050","nom":"MA-EPSON-PROMO GROUPEE","marque":"EPSON","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-03-23","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26050-ma-epson-group-ext","nbSkus":49,"skus":["V11H795040","V11H871040","V11H983040","V11H987040","V11HA86040"],"baselineSemaine":3266,"ventesPendant":43040,"upliftMAD":39307,"upliftPct":1053.0,"nbCLTsPromo":4,"nbCLTsBaseline":6,"weeklyData":[{"week":"2026-02-23","montant":2385},{"week":"2026-03-09","montant":6300},{"week":"2026-03-16","montant":4380},{"week":"2026-03-23","montant":9320},{"week":"2026-03-30","montant":33720}]},{"numero":"26/054","nom":"MA-SYNOLOGY-prolongation","marque":"Synology","categorie":"ALL","statut":"Terminée","dateDebut":"2026-03-11","dateFin":"2026-04-30","lien":"https://mailchi.mp/disway/26054-ma-synology-externe-prolongation","nbSkus":66,"skus":["8D8L1AA#ABB","9T9J6AA#AC3","9W1A6AA#AC3","RS1221PLUS","RS1221RPPLUS"],"baselineSemaine":8344,"ventesPendant":214828,"upliftMAD":155226,"upliftPct":260.4,"nbCLTsPromo":9,"nbCLTsBaseline":5,"weeklyData":[{"week":"2026-02-16","montant":23850},{"week":"2026-03-02","montant":3390},{"week":"2026-03-09","montant":106095},{"week":"2026-03-16","montant":57370},{"week":"2026-03-23","montant":29800},{"week":"2026-03-30","montant":5800},{"week":"2026-04-06","montant":21900}]},{"numero":"26/055","nom":"MA-HPE-ALL","marque":"HPESS","categorie":"ALL","statut":"Terminée","dateDebut":"2026-03-13","dateFin":"2026-04-30","lien":"https://mailchi.mp/disway/26055-ma-hpe-all-externe","nbSkus":80,"skus":["P51930-421","P51932-421","P52560-421","P60734-421","P65393-421"],"baselineSemaine":59337,"ventesPendant":461510,"upliftMAD":54628,"upliftPct":13.4,"nbCLTsPromo":14,"nbCLTsBaseline":11,"weeklyData":[{"week":"2026-02-09","montant":6400},{"week":"2026-02-16","montant":127048},{"week":"2026-02-23","montant":33600},{"week":"2026-03-09","montant":70300},{"week":"2026-03-16","montant":2650},{"week":"2026-03-23","montant":72030},{"week":"2026-04-06","montant":130290},{"week":"2026-04-13","montant":62500},{"week":"2026-04-20","montant":8950},{"week":"2026-04-27","montant":185090}]},{"numero":"26/032PR","nom":"MA-CANON-Laser Prolongation","marque":"CANON_CL","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-03-12","dateFin":"2026-03-31","lien":"https://mailchi.mp/disway/26032pr-ma-canon-laser-mf3010-envoi-externe","nbSkus":1,"skus":["5252B034AA"],"baselineSemaine":575,"ventesPendant":0,"upliftMAD":-1561,"upliftPct":-100.0,"nbCLTsPromo":0,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-02-16","montant":2300}]},{"numero":"26/066","nom":"MA-KASPERSKY","marque":"KASPERSKY","categorie":"Serveur","statut":"Terminée","dateDebut":"2026-04-03","dateFin":"2026-04-30","lien":"https://mailchi.mp/disway/26066-ma-kaspersky-interne-10975468","nbSkus":7,"skus":["KL10418BCFS-25FFPMAG","KL10428BAFS-25FFPMAG","KL10428BCFS-25FFPMAG","KL10428BEFS-FFPMAG","KL10478BCFS-25FFPMAG"],"baselineSemaine":0,"ventesPendant":0,"upliftMAD":0,"upliftPct":0,"nbCLTsPromo":0,"nbCLTsBaseline":0,"weeklyData":[]},{"numero":"26/070","nom":"MA-SAMSUNG-G5","marque":"SAMSUNGPH","categorie":"smartphone","statut":"Terminée","dateDebut":"2026-04-10","dateFin":"2026-04-29","lien":"https://mailchi.mp/disway/26070-ma-samsung-g5-externe","nbSkus":16,"skus":["SM-A576BDBPMWD","SM-A576BLBPMWD","SM-A576BZAPMWD","SM-A576BZVPMWD","SM-A376BDGVMWD"],"baselineSemaine":0,"ventesPendant":280674,"upliftMAD":280674,"upliftPct":0,"nbCLTsPromo":4,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-04-13","montant":4239},{"week":"2026-04-20","montant":265440},{"week":"2026-04-27","montant":10995}]},{"numero":"26/072","nom":"MA-EPSON-PROMO GITEX","marque":"EPSON","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-04-10","dateFin":"2026-04-17","lien":"https://mailchi.mp/disway/26072-ma-epson-gitex-promo-externe","nbSkus":11,"skus":["C11CJ67408","C11CJ60405","C11CJ65405","C11CJ88404","C11CK39403"],"baselineSemaine":2836,"ventesPendant":4400,"upliftMAD":1564,"upliftPct":55.2,"nbCLTsPromo":1,"nbCLTsBaseline":3,"weeklyData":[{"week":"2026-03-16","montant":3100},{"week":"2026-03-30","montant":1330},{"week":"2026-04-06","montant":6913},{"week":"2026-04-13","montant":4400}]},{"numero":"26/080","nom":"MA-DELL VALUE-PROMO SWITCHES","marque":"DELLSOLUT","categorie":"Serveur","statut":"Terminée","dateDebut":"2026-04-24","dateFin":"2026-04-30","lien":"https://mailchi.mp/disway/26080-ma-dell-switches-envoi-externe","nbSkus":3,"skus":["DS4128F-20SFP","DS4128F-48SFP","DS4128F-SFP"],"baselineSemaine":0,"ventesPendant":0,"upliftMAD":0,"upliftPct":0,"nbCLTsPromo":0,"nbCLTsBaseline":0,"weeklyData":[]},{"numero":"26/081","nom":"MA-EPSON-PROMO GROUPEE","marque":"EPSON","categorie":"ALL","statut":"Terminée","dateDebut":"2026-04-28","dateFin":"2026-04-30","lien":"https://mailchi.mp/disway/26081-ma-epson-promo-groupee-interne-10976141","nbSkus":37,"skus":["V11H871040","V11H987040","V11HA86040","V11HB57042","V11HB58042"],"baselineSemaine":911,"ventesPendant":1800,"upliftMAD":889,"upliftPct":97.6,"nbCLTsPromo":1,"nbCLTsBaseline":6,"weeklyData":[{"week":"2026-03-30","montant":1379},{"week":"2026-04-06","montant":590},{"week":"2026-04-13","montant":395},{"week":"2026-04-20","montant":1279},{"week":"2026-04-27","montant":1800}]},{"numero":"26/083","nom":"Dell Palier par quantité","marque":"DELL","categorie":"PC bureau","statut":"Terminée","dateDebut":"2026-04-24","dateFin":"2026-05-30","lien":"https://mailchi.mp/disway/26083-ma-dell-palier-incentive-externe-envoi-externe","nbSkus":3,"skus":["QCT1250-I5-W","QCT1250-I7-W","PV15250-I5-FD"],"baselineSemaine":1525,"ventesPendant":0,"upliftMAD":-7843,"upliftPct":-100.0,"nbCLTsPromo":0,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-04-20","montant":6100}]},{"numero":"26/085","nom":"MA-SAMSUNG TV","marque":"SAMSUNGTV","categorie":"Televiseur","statut":"Terminée","dateDebut":"2026-04-30","dateFin":"2026-05-05","lien":"https://mailchi.mp/disway/26083-ma-samsung-tv-envoi-externe","nbSkus":5,"skus":["QA55S85FAEXMV","QA65Q7FAAUXMV","QA75Q7FAAUXMV","UA70U8000FUXMV","UA98DU9000UXMV"],"baselineSemaine":1756,"ventesPendant":0,"upliftMAD":-1756,"upliftPct":-100.0,"nbCLTsPromo":0,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-04-27","montant":7025}]},{"numero":"26/087","nom":"MA-HISENSE TV","marque":"Autre","categorie":"Televiseur","statut":"Terminée","dateDebut":"2026-04-30","dateFin":"2026-05-25","lien":"https://mailchi.mp/disway/26031-ma-hisense-promo-leid-externe","nbSkus":9,"skus":["HIS43A4K","HIS43A6Q","HIS50A6Q","HIS55A6Q","HIS55Q6N"],"baselineSemaine":430,"ventesPendant":8148,"upliftMAD":6610,"upliftPct":430.0,"nbCLTsPromo":1,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-04-27","montant":1722},{"week":"2026-05-18","montant":8148}]},{"numero":"26/088","nom":"MA-CANON jet d'encre","marque":"CANON_CS","categorie":"Imprimante","statut":"Terminée","dateDebut":"2026-05-08","dateFin":"2026-05-31","lien":"https://mailchi.mp/disway/26088-ma-canon-jet-dencre-externe","nbSkus":2,"skus":["6670C007AA","0727C067AA"],"baselineSemaine":0,"ventesPendant":0,"upliftMAD":0,"upliftPct":0,"nbCLTsPromo":0,"nbCLTsBaseline":0,"weeklyData":[]},{"numero":"26/091","nom":"MA-KASPERSKY","marque":"KASPERSKY","categorie":"logiciel","statut":"Terminée","dateDebut":"2026-05-07","dateFin":"2026-05-29","lien":"https://mailchi.mp/disway/26091-ma-kaspersky-externe","nbSkus":6,"skus":["KL10418BCFS-25FFPMAG","KL10428BAFS-25FFPMAG","KL10428BCFS-25FFPMAG","KL10428BEFS-25FFPMAG","KL10478BCFS-25FFPMAG"],"baselineSemaine":0,"ventesPendant":2740,"upliftMAD":2740,"upliftPct":0,"nbCLTsPromo":1,"nbCLTsBaseline":0,"weeklyData":[{"week":"2026-05-04","montant":2740}]},{"numero":"26/092","nom":"MA-ADATA-OFFRE AID","marque":"AUTRES","categorie":"Accessoires","statut":"Terminée","dateDebut":"2026-05-07","dateFin":"2026-05-30","lien":"https://mailchi.mp/disway/26092-ma-adata-offre-aid-externe","nbSkus":12,"skus":["AD4S320016G22-SGN","AD4S32008G22-SGN","AD4U320016G22-SGN","AD4U32008G22-SGN","ALEG-710-256GCS"],"baselineSemaine":678,"ventesPendant":15757,"upliftMAD":13528,"upliftPct":606.8,"nbCLTsPromo":4,"nbCLTsBaseline":2,"weeklyData":[{"week":"2026-04-13","montant":1565},{"week":"2026-04-20","montant":1149},{"week":"2026-05-11","montant":3599},{"week":"2026-05-18","montant":9259},{"week":"2026-05-25","montant":2899}]},{"numero":"26/094","nom":"MA-HP CONSUMER","marque":"HPCONS","categorie":"Accessoires","statut":"Terminée","dateDebut":"2026-05-12","dateFin":"2026-05-29","lien":"https://mailchi.mp/disway/26094-ma-hp-consumer-externe","nbSkus":15,"skus":["240J7AA","2V9E6AA","2Z8P4AA","4QM14AA","500S8AA"],"baselineSemaine":197,"ventesPendant":1719,"upliftMAD":1241,"upliftPct":259.8,"nbCLTsPromo":2,"nbCLTsBaseline":3,"weeklyData":[{"week":"2026-04-20","montant":618},{"week":"2026-05-04","montant":169},{"week":"2026-05-11","montant":1719}]},{"numero":"26/097","nom":"MA-EPSON-VP","marque":"EPSON","categorie":"Videa projecteur","statut":"Live","dateDebut":"2026-06-04","dateFin":"2026-06-30","lien":"https://mailchi.mp/disway/26097-ma-epson-vp-externe","nbSkus":5,"skus":["V11H795040","V11H871040","V11HA86040","V11HB57042","V11HB58042"],"baselineSemaine":0,"ventesPendant":0,"upliftMAD":0,"upliftPct":0,"nbCLTsPromo":0,"nbCLTsBaseline":0,"weeklyData":[]},{"numero":"26/098","nom":"MA-LEXAR-ACCESSOIRES","marque":"AUTRES","categorie":"Accessoires","statut":"Live","dateDebut":"2026-05-26","dateFin":"2026-06-30","lien":"https://mailchi.mp/disway/26098-ma-ma-lexar-accessoires-externe","nbSkus":46,"skus":["LD5S16G56C46ST-BGS","LD5U16G56C46ST-BGS","LD5U32G56C46ST-BGS","LNM610P001T-RNNNG","LNM610P500G-RNNNG"],"baselineSemaine":6107,"ventesPendant":87726,"upliftMAD":57192,"upliftPct":187.3,"nbCLTsPromo":9,"nbCLTsBaseline":8,"weeklyData":[{"week":"2026-04-27","montant":734},{"week":"2026-05-04","montant":11947},{"week":"2026-05-11","montant":3248},{"week":"2026-05-18","montant":7482},{"week":"2026-05-25","montant":1285},{"week":"2026-06-01","montant":2382},{"week":"2026-06-08","montant":9520},{"week":"2026-06-15","montant":75555}]},{"numero":"26/106","nom":"MA-SAMSUNG-TV-Promo aid","marque":"SAMSUNGTV","categorie":"Televiseur","statut":"Live","dateDebut":"2026-05-25","dateFin":"2026-06-05","lien":"https://mailchi.mp/disway/26106-ma-samsung-tv-aid-envoi-interne-10976946","nbSkus":9,"skus":["QA55S85FAEXMV","QA65Q7FAAUXMV","QA75Q7FAAUXMV","UA50U8000FUXMV","UA55U8000FUXMV"],"baselineSemaine":1756,"ventesPendant":18905,"upliftMAD":16145,"upliftPct":585.0,"nbCLTsPromo":2,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-04-27","montant":7025},{"week":"2026-06-01","montant":18905}]},{"numero":"26/114","nom":"MA-HISENSE-TV-Promo world cup","marque":"Autre","categorie":"Televiseur","statut":"Live","dateDebut":"2026-06-05","dateFin":"2026-06-20","lien":"https://mailchi.mp/disway/26114-ma-hisense-promo-coupe-du-monde-envoi-externe","nbSkus":7,"skus":["HIS43A6Q","HIS50A6Q","HIS55A6Q","HIS55Q6Q","HIS65A6Q"],"baselineSemaine":2037,"ventesPendant":62230,"upliftMAD":57865,"upliftPct":1325.7,"nbCLTsPromo":2,"nbCLTsBaseline":1,"weeklyData":[{"week":"2026-05-18","montant":8148},{"week":"2026-06-01","montant":58230},{"week":"2026-06-15","montant":4000}]}]
+  }
+  // ── AJOUTER LES PROCHAINS LAYERS ICI ──
+  // {
+  //   semaine: "2026-W30",
+  //   dateGeneration: "2026-07-27",
+  //   description: "Données Jan → Juillet 2026 — XX promos",
+  //   promos: [ ... ]
+  // }
+];
+
+/* ═══════════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════════ */
+const DATA = HISTORY[HISTORY.length - 1].promos;
+const fmt = n => new Intl.NumberFormat('fr-MA',{minimumFractionDigits:0,maximumFractionDigits:0}).format(Math.round(n));
+const fmtPct = n => (n>0?'+':'')+Math.round(n)+'%';
+const fmtMAD = n => fmt(n)+' MAD';
+
+function scoreOf(d){
+  let s=0;
+  if(d.upliftMAD>0) s+=3;
+  if(d.upliftPct>50) s+=2; else if(d.upliftPct>10) s+=1;
+  if(d.nbCLTsPromo>5) s+=2; else if(d.nbCLTsPromo>2) s+=1;
+  if(d.nbSkus>10) s+=1;
+  if(d.lien && d.lien.includes('mailchi')) s+=1;
+  return Math.min(10,s);
+}
+
+function scoreClass(s){return s>=7?'score-h':s>=4?'score-m':'score-l'}
+
+function bentoClass(d){
+  if(d.statut==='Live'||d.statut==='En cours') return 'live-card';
+  if(d.baselineSemaine===0) return 'neutral';
+  return d.upliftMAD>0?'positive':'negative';
+}
+
+function statutHtml(s){
+  if(!s) return '';
+  const cl = s==='Live'?'s-live':s.includes('cours')?'s-encours':'s-terminee';
+  return `<span class="bento-statut ${cl}">${s}</span>`;
+}
+
+let catChart=null, detailChart=null;
+
+/* ═══════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════ */
+function switchTab(t){
+  ['synthese','promos','detail','historique'].forEach(x=>{
+    document.getElementById('pane-'+x).className='pane'+(x===t?' on':'');
+  });
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.className='tab-btn'+(['synthese','promos','detail','historique'][i]===t?' on':'');
+  });
+  if(t==='promos') renderBento();
+  if(t==='synthese') renderSynthese();
+  if(t==='historique') renderHistorique();
+}
+
+/* ═══════════════════════════════════════════════
+   SYNTHESE
+═══════════════════════════════════════════════ */
+function renderSynthese(){
+  const total=DATA.length;
+  const ventes=DATA.reduce((a,d)=>a+d.ventesPendant,0);
+  const uplift=DATA.reduce((a,d)=>a+d.upliftMAD,0);
+  const positives=DATA.filter(d=>d.upliftMAD>0).length;
+  const live=DATA.filter(d=>d.statut==='Live'||d.statut==='En cours').length;
+
+  document.getElementById('k-total').textContent=total;
+  document.getElementById('k-ventes').textContent=fmtMAD(ventes);
+  document.getElementById('k-uplift').textContent=(uplift>=0?'+':'')+fmtMAD(uplift);
+  document.getElementById('k-uplift').className='kpi-value '+(uplift>=0?'up':'down');
+  document.getElementById('k-positives').textContent=positives+'/'+total;
+  document.getElementById('h-periode').textContent='Jan → Juin 2026';
+  document.getElementById('h-live').textContent=live+' en live';
+  document.getElementById('h-update').textContent='W25 · 22 juin 2026';
+
+  // Top 10 bars
+  const top10=[...DATA].sort((a,b)=>b.ventesPendant-a.ventesPendant).slice(0,10);
+  const maxV=top10[0]?.ventesPendant||1;
+  const colors=['#00e676','#00bcd4','#7c4dff','#ff6d00','#f50057','#69f0ae','#40c4ff','#ea80fc','#ffab40','#ff5252'];
+  document.getElementById('top-bars').innerHTML=top10.map((d,i)=>{
+    const pct=Math.round((d.ventesPendant/maxV)*100);
+    return `<div class="bar-row">
+      <div class="bar-label" title="${d.nom}">${d.nom.replace('MA-','')}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${colors[i]}"></div></div>
+      <div class="bar-val">${fmtMAD(d.ventesPendant)}</div>
+    </div>`;
+  }).join('');
+
+  // Donut par catégorie
+  const catMap={};
+  DATA.forEach(d=>{
+    const c=d.categorie||'Autre';
+    catMap[c]=(catMap[c]||0)+d.ventesPendant;
+  });
+  const cats=Object.entries(catMap).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  if(catChart){catChart.destroy();catChart=null;}
+  catChart=new Chart(document.getElementById('cat-chart'),{
+    type:'doughnut',
+    data:{
+      labels:cats.map(c=>c[0]),
+      datasets:[{
+        data:cats.map(c=>c[1]),
+        backgroundColor:colors.slice(0,cats.length),
+        borderWidth:0,hoverBorderWidth:2,hoverBorderColor:'#0a0a0a'
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{
+        legend:{position:'right',labels:{color:'#888',font:{size:11,family:'Inter'},boxWidth:10,padding:10}},
+        tooltip:{callbacks:{label:c=>c.label+': '+fmtMAD(c.parsed)}}
+      }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   BENTO
+═══════════════════════════════════════════════ */
+function initFilters(){
+  const marques=[...new Set(DATA.map(d=>d.marque))].sort();
+  const cats=[...new Set(DATA.map(d=>d.categorie))].sort();
+  const fm=document.getElementById('f-marque');
+  const fc=document.getElementById('f-cat');
+  marques.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;fm.appendChild(o);});
+  cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;fc.appendChild(o);});
+}
+
+function renderBento(){
+  const sf=document.getElementById('f-statut').value;
+  const mf=document.getElementById('f-marque').value;
+  const cf=document.getElementById('f-cat').value;
+  const uf=document.getElementById('f-uplift').value;
+  const pf=document.getElementById('f-periode').value;
+
+  let rows=DATA.filter(d=>{
+    if(sf && d.statut!==sf) return false;
+    if(mf && d.marque!==mf) return false;
+    if(cf && d.categorie!==cf) return false;
+    if(uf==='pos' && d.upliftMAD<=0) return false;
+    if(uf==='neg' && d.upliftMAD>0) return false;
+    if(uf==='new' && d.baselineSemaine!==0) return false;
+    if(pf && !d.dateDebut.includes('-'+pf+'-')) return false;
+    return true;
+  });
+
+  const container=document.getElementById('bento-container');
+  if(!rows.length){
+    container.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text3);font-size:13px">Aucune promo ne correspond aux filtres.</div>';
+    return;
+  }
+
+  container.innerHTML=rows.map(d=>{
+    const s=scoreOf(d);
+    const cls=bentoClass(d);
+    const hasBaseline=d.baselineSemaine>0;
+    const upliftStr=hasBaseline?(d.upliftMAD>=0?'+':'')+fmtMAD(d.upliftMAD):'—';
+    const upliftPctStr=hasBaseline?fmtPct(d.upliftPct):'Nvl.';
+    const upliftCls=!hasBaseline?'neutral':d.upliftMAD>=0?'up':'down';
+
+    // Mini sparkline SVG
+    const wData=d.weeklyData.filter(w=>w.montant>0);
+    let spark='';
+    if(wData.length>1){
+      const maxM=Math.max(...wData.map(w=>w.montant));
+      const pts=wData.map((w,i)=>{
+        const x=Math.round((i/(wData.length-1))*100);
+        const y=Math.round(100-(w.montant/maxM)*90);
+        return `${x},${y}`;
+      }).join(' ');
+      const color=d.upliftMAD>0?'#00e676':d.baselineSemaine===0?'#888':'#ff4444';
+      spark=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="40" style="display:block">
+        <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    }
+
+    return `<div class="bento-card ${cls}" onclick="showDetail('${d.numero}','${d.nom.replace(/'/g,'\\'')}')">
+      <div class="bento-top">
+        <div class="bento-num">${d.numero}</div>
+        ${statutHtml(d.statut)}
+      </div>
+      <div class="bento-nom">${d.nom.trim().replace('MA-','')}</div>
+      <div class="bento-meta">${d.marque} · ${d.categorie} · ${d.dateDebut.slice(0,7)}</div>
+      <div class="bento-metrics">
+        <div class="bento-metric">
+          <div class="bento-metric-label">Ventes promo</div>
+          <div class="bento-metric-value">${d.ventesPendant>0?fmtMAD(d.ventesPendant):'—'}</div>
+        </div>
+        <div class="bento-metric">
+          <div class="bento-metric-label">Uplift</div>
+          <div class="bento-metric-value ${upliftCls}">${upliftPctStr}</div>
+        </div>
+      </div>
+      <div class="bento-sparkline">${spark||'<div style="height:40px;background:var(--bg2);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text3)">pas de ventes</div>'}</div>
+      <div class="bento-footer">
+        <div class="bento-skus">${d.nbSkus} SKUs · ${d.nbCLTsPromo} CLTs</div>
+        <div class="bento-score ${scoreClass(s)}">${s}/10</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   DETAIL
+═══════════════════════════════════════════════ */
+function showDetail(numero, nom){
+  const d=DATA.find(x=>x.numero===numero && x.nom.trim()===nom.trim()) || DATA.find(x=>x.numero===numero);
+  if(!d) return;
+
+  switchTab('detail');
+  document.getElementById('detail-empty').style.display='none';
+  const el=document.getElementById('detail-content');
+  el.style.display='block';
+
+  const s=scoreOf(d);
+  const hasBaseline=d.baselineSemaine>0;
+
+  el.innerHTML=`
+    <button class="detail-back" onclick="switchTab('promos')">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      Retour aux promos
+    </button>
+
+    <div class="detail-header">
+      <div class="detail-header-left">
+        <div class="detail-numero">${d.numero}</div>
+        <div class="detail-nom">${d.nom.trim()}</div>
+        <div class="detail-meta-row">
+          <div class="detail-meta-item">Marque <span>${d.marque}</span></div>
+          <div class="detail-meta-item">Catégorie <span>${d.categorie}</span></div>
+          <div class="detail-meta-item">Période <span>${d.dateDebut} → ${d.dateFin}</span></div>
+          <div class="detail-meta-item">SKUs <span>${d.nbSkus} références</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="bento-score ${scoreClass(s)}" style="font-size:14px;padding:6px 14px">${s}/10</div>
+        ${statutHtml(d.statut)}
+      </div>
+    </div>
+
+    <div class="detail-kpis">
+      <div class="dkpi">
+        <div class="dkpi-label">Baseline / semaine</div>
+        <div class="dkpi-value ${hasBaseline?'':'neutral'}">${hasBaseline?fmtMAD(d.baselineSemaine):'—'}</div>
+        <div class="dkpi-sub">${hasBaseline?'4 semaines avant la promo':'Nouvelle promo, pas de baseline'}</div>
+      </div>
+      <div class="dkpi">
+        <div class="dkpi-label">Ventes pendant la promo</div>
+        <div class="dkpi-value">${d.ventesPendant>0?fmtMAD(d.ventesPendant):'Aucune vente'}</div>
+        <div class="dkpi-sub">sur la période ${d.dateDebut} → ${d.dateFin}</div>
+      </div>
+      <div class="dkpi">
+        <div class="dkpi-label">Uplift estimé</div>
+        <div class="dkpi-value ${!hasBaseline?'neutral':d.upliftMAD>=0?'up':'down'}">${hasBaseline?(d.upliftMAD>=0?'+':'')+fmtMAD(d.upliftMAD)+' ('+fmtPct(d.upliftPct)+')':'N/A'}</div>
+        <div class="dkpi-sub">${hasBaseline?'vs baseline extrapolée':'Baseline insuffisante'}</div>
+      </div>
+    </div>
+
+    <div class="detail-box" style="margin-bottom:12px">
+      <div class="section-title" style="margin-bottom:.75rem">Évolution des ventes — semaine par semaine</div>
+      <div style="display:flex;gap:1rem;font-size:11px;color:var(--text3);margin-bottom:.5rem;align-items:center">
+        <span style="display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:12px;height:3px;background:#888;border-radius:2px"></span>Avant promo</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:12px;height:3px;background:#00e676;border-radius:2px"></span>Pendant promo</span>
+        ${hasBaseline?'<span style="display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:16px;height:2px;background:#ffb300;border-top:2px dashed #ffb300"></span>Baseline/sem.</span>':''}
+      </div>
+      <div class="chart-container"><canvas id="detail-canvas" role="img" aria-label="Évolution des ventes pour ${d.nom}">Ventes hebdomadaires.</canvas></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="detail-box">
+        <div class="section-title" style="margin-bottom:.75rem">Clients actifs (CLTs)</div>
+        <div class="clts-row">
+          <div class="clts-item"><div class="clts-item-label">Baseline</div><div class="clts-item-value">${d.nbCLTsBaseline}</div></div>
+          <div class="clts-item"><div class="clts-item-label">Pendant promo</div><div class="clts-item-value ${d.nbCLTsPromo>=d.nbCLTsBaseline?'up':''}">${d.nbCLTsPromo}</div></div>
+          <div class="clts-item"><div class="clts-item-label">Nouveaux</div><div class="clts-item-value up">+${Math.max(0,d.nbCLTsPromo-d.nbCLTsBaseline)}</div></div>
+        </div>
+      </div>
+      <div class="detail-box">
+        <div class="section-title" style="margin-bottom:.5rem">Newsletter</div>
+        ${d.lien&&d.lien.includes('mailchi')?
+          `<a href="${d.lien}" target="_blank" class="nl-link"><svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Voir la newsletter →</a>`:
+          `<div style="font-size:12px;color:var(--text3);margin-top:.5rem">Pas de lien newsletter</div>`
+        }
+      </div>
+    </div>
+
+    <div class="detail-box">
+      <div class="section-title" style="margin-bottom:.5rem">Références produits en promo (${d.nbSkus} SKUs)</div>
+      <div class="skus-wrap">
+        ${d.skus.map(s=>`<span class="sku-tag">${s}</span>`).join('')}
+        ${d.nbSkus>5?`<span class="sku-tag" style="color:var(--text3)">+${d.nbSkus-5} autres</span>`:''}
+      </div>
+    </div>
+  `;
+
+  setTimeout(()=>{
+    const canvas=document.getElementById('detail-canvas');
+    if(!canvas) return;
+    if(detailChart){detailChart.destroy();detailChart=null;}
+
+    const promo_start=d.dateDebut;
+    const labels=d.weeklyData.map(w=>w.week);
+    const values=d.weeklyData.map(w=>w.montant);
+    const bgColors=labels.map(l=>l>=promo_start?'rgba(0,230,118,0.8)':'rgba(136,136,136,0.5)');
+    const baselineArr=labels.map(()=>d.baselineSemaine||0);
+
+    const datasets=[{
+      label:'Ventes',data:values,
+      backgroundColor:bgColors,borderRadius:4,order:2
+    }];
+    if(hasBaseline){
+      datasets.push({
+        label:'Baseline/sem.',data:baselineArr,type:'line',
+        borderColor:'#ffb300',borderDash:[6,4],borderWidth:1.5,
+        pointRadius:0,fill:false,order:1
+      });
+    }
+
+    detailChart=new Chart(canvas,{
+      type:'bar',
+      data:{labels,datasets},
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            backgroundColor:'#1a1a1a',borderColor:'#333',borderWidth:0.5,
+            titleColor:'#888',bodyColor:'#f0f0f0',
+            callbacks:{label:c=>c.dataset.label+': '+fmtMAD(c.parsed.y)}
+          }
+        },
+        scales:{
+          x:{ticks:{color:'#555',font:{size:10,family:'JetBrains Mono'},maxRotation:45},grid:{color:'rgba(255,255,255,0.03)'}},
+          y:{ticks:{color:'#555',font:{size:10,family:'JetBrains Mono'},callback:v=>(v>=1000?Math.round(v/1000)+'k':v)+' MAD'},grid:{color:'rgba(255,255,255,0.05)'}}
+        }
+      }
+    });
+  },100);
+}
+
+/* ═══════════════════════════════════════════════
+   HISTORIQUE
+═══════════════════════════════════════════════ */
+function renderHistorique(){
+  document.getElementById('h-layers').textContent=HISTORY.length;
+  document.getElementById('h-last').textContent=HISTORY[HISTORY.length-1].dateGeneration;
+  document.getElementById('h-tracked').textContent=HISTORY[HISTORY.length-1].promos.length;
+
+  const list=document.getElementById('history-list');
+  list.innerHTML=[...HISTORY].reverse().map((h,i)=>{
+    const ventes=h.promos.reduce((a,d)=>a+d.ventesPendant,0);
+    const uplift=h.promos.reduce((a,d)=>a+d.upliftMAD,0);
+    const isLatest=i===0;
+    return `<div class="history-item" style="${isLatest?'border-color:#004d1a':''}">
+      <div class="history-item-left">
+        <div class="history-date">${h.semaine} · ${h.dateGeneration} ${isLatest?'· <span style="color:#00e676">dernière version</span>':''}</div>
+        <div class="history-desc">${h.description}</div>
+      </div>
+      <div class="history-right">
+        <div class="history-stat">
+          <div class="history-stat-val">${fmtMAD(ventes)}</div>
+          <div class="history-stat-label">ventes totales</div>
+        </div>
+        <div class="history-stat">
+          <div class="history-stat-val" style="color:${uplift>=0?'#00e676':'#ff4444'}">${uplift>=0?'+':''}${fmtMAD(uplift)}</div>
+          <div class="history-stat-label">uplift estimé</div>
+        </div>
+        <div class="history-stat">
+          <div class="history-stat-val">${h.promos.length}</div>
+          <div class="history-stat-label">promos</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+initFilters();
+renderSynthese();
+</script>
+</body>
+</html>
